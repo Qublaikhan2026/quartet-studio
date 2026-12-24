@@ -1,0 +1,6 @@
+{
+  "name": "Quartet Studio",
+  "description": "A sleek dark 4-model side-by-side AI workspace comparing Gemini, Groq GPT-OSS 120B, Groq Qwen, and Groq GPT-OSS 20B in real time with streaming, Markdown, code copy, and saved chats.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
