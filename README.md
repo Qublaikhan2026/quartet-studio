@@ -1,6 +1,4 @@
-# Quartet Studio 🎛️
-
-A multi-model AI chat workspace where you can ask **4 AI models side by side** in one screen.
+A multi-model AI chat workspace built by **Qublai Khan**, where you can ask **4 AI models side by side** in one screen.
 
 🔗 **Live App:** https://qublaiquartet-studio.ai.studio
 
