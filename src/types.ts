@@ -11,6 +11,8 @@ export interface ModelVariant {
   note: string;
 }
 
+export type ViewMode = "columns" | "two" | "grid" | "solo";
+
 export interface SlotDefinition {
   id: SlotId;
   provider: ProviderKey;
@@ -18,8 +20,10 @@ export interface SlotDefinition {
   title: string;
   monogram: string;
   accentHex: string;
+  accentTopBorderClass: string;
   accentSoftClass: string;
   accentTextClass: string;
+  accentDotClass: string;
   endpoint: string;
   defaultModel: string;
   variants: ModelVariant[];
@@ -35,13 +39,44 @@ export interface ModelResponse {
   errorCode?: string;
   durationMs?: number;
   ttftMs?: number;
+  pinned?: boolean;
+  fallbackFrom?: string;
+  fallbackTo?: string;
+}
+
+export type AttachmentKind = "code" | "text" | "pdf" | "doc";
+
+export interface AttachedFile {
+  id: string;
+  name: string;
+  sizeBytes: number;
+  kind: AttachmentKind;
+  content: string;
+  truncated?: boolean;
+  language?: string;
+  pageCount?: number;
+}
+
+export interface PendingAttachment {
+  id: string;
+  name: string;
+  sizeBytes: number;
+  kind: AttachmentKind;
+  status: "parsing" | "ready" | "error";
+  content?: string;
+  truncated?: boolean;
+  language?: string;
+  pageCount?: number;
+  error?: string;
 }
 
 export interface Turn {
   id: string;
   userText: string;
   createdAt: number;
+  attachedFiles?: AttachedFile[];
   responses: Record<SlotId, ModelResponse>;
+  pinnedUser?: boolean;
 }
 
 export interface Conversation {
@@ -55,9 +90,12 @@ export interface Conversation {
 
 export interface StudioSettings {
   enabledSlots: Record<SlotId, boolean>;
+  visibleSlots: Record<SlotId, boolean>;
   selectedModels: Record<SlotId, string>;
   systemPrompt: string;
   syncScroll: boolean;
+  viewMode: ViewMode;
+  soloSlot: SlotId | null;
 }
 
 export interface ProviderAvailability {

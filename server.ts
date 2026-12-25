@@ -139,6 +139,11 @@ function parseOpenAiErrorMessage(status: number, bodyText: string, providerLabel
   return `${providerLabel} error (${status}): ${detail || "Request failed."}`;
 }
 
+function isToolUseNoneError(text: string): boolean {
+  const lower = text.toLowerCase();
+  return lower.includes("tool choice is none") || lower.includes("tool_use_failed");
+}
+
 async function streamOpenAiCompatible({
   res,
   url,
@@ -149,6 +154,7 @@ async function streamOpenAiCompatible({
   providerLabel,
   envHint,
   abortSignal,
+  attempt = 0,
 }: {
   res: Response;
   url: string;
@@ -159,14 +165,33 @@ async function streamOpenAiCompatible({
   providerLabel: string;
   envHint: string;
   abortSignal: AbortSignal;
+  attempt?: number;
 }) {
+  const isGptOss = model.toLowerCase().includes("gpt-oss");
+  const noToolsGuardrail = "Respond directly in plain text or Markdown. Do not call any tools or functions.";
+  const effectiveSystemPrompt = isGptOss
+    ? systemPrompt
+      ? `${systemPrompt}\n\n${noToolsGuardrail}`
+      : noToolsGuardrail
+    : systemPrompt;
+
   const payloadMessages: Array<{ role: "system" | "user" | "assistant"; content: string }> = [];
-  if (systemPrompt) {
-    payloadMessages.push({ role: "system", content: systemPrompt });
+  if (effectiveSystemPrompt) {
+    payloadMessages.push({ role: "system", content: effectiveSystemPrompt });
   }
   for (const m of messages) {
     payloadMessages.push({ role: m.role, content: m.content });
   }
+
+  // Explicitly omit `tools` and `tool_choice` from the payload.
+  // On retry after a spurious GPT-OSS tool call error, lower reasoning_effort to reduce hallucinated tool tokens.
+  const requestBody: Record<string, unknown> = {
+    model,
+    messages: payloadMessages,
+    stream: true,
+    max_tokens: 4096,
+    ...(isGptOss && attempt > 0 ? { reasoning_effort: "low" } : {}),
+  };
 
   let upstream: globalThis.Response;
   try {
@@ -177,12 +202,7 @@ async function streamOpenAiCompatible({
         "Content-Type": "application/json",
         Accept: "text/event-stream, application/json",
       },
-      body: JSON.stringify({
-        model,
-        messages: payloadMessages,
-        stream: true,
-        max_tokens: 4096,
-      }),
+      body: JSON.stringify(requestBody),
       signal: abortSignal,
     });
   } catch (err) {
@@ -194,6 +214,21 @@ async function streamOpenAiCompatible({
 
   if (!upstream.ok) {
     const bodyText = await upstream.text().catch(() => "");
+    if (attempt === 0 && isGptOss && isToolUseNoneError(bodyText) && !abortSignal.aborted) {
+      await streamOpenAiCompatible({
+        res,
+        url,
+        apiKey,
+        model,
+        messages,
+        systemPrompt,
+        providerLabel,
+        envHint,
+        abortSignal,
+        attempt: 1,
+      });
+      return;
+    }
     res.status(upstream.status === 401 ? 401 : upstream.status === 429 ? 429 : 502).json({
       error: parseOpenAiErrorMessage(upstream.status, bodyText, providerLabel, envHint),
       code: upstream.status === 429 ? "RATE_LIMIT" : upstream.status === 401 ? "AUTH_ERROR" : "UPSTREAM_ERROR",
@@ -542,7 +577,7 @@ async function startServer() {
   }
 
   app.listen(PORT, "0.0.0.0", () => {
-    console.log(`Quartet Studio server running on http://localhost:${PORT}`);
+    console.log(`SochAI server running on http://localhost:${PORT}`);
   });
 }
 

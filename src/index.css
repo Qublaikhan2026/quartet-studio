@@ -3,17 +3,17 @@
 
 @theme {
   --font-display: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
-  --font-sans: "DM Sans", system-ui, -apple-system, sans-serif;
+  --font-sans: "DM Sans", "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  --color-canvas: #09090b;
-  --color-surface: #101013;
-  --color-panel: #131317;
-  --color-hover: #1b1b21;
-  --color-line: #242429;
-  --color-line-strong: #32323a;
-  --color-accent: #6366f1;
-  --color-accent-hover: #5558e6;
+  --color-brand: #0b0e14;
+  --color-brand-hover: #1e293b;
+  --color-brand-dark: #f8fafc;
+  --color-brand-dark-hover: #e2e8f0;
+  --color-accent-cyan: #00c8ff;
+  --color-accent-green: #00d65b;
+  --color-accent-purple: #b94ce0;
+  --color-accent-amber: #ffb300;
 }
 
 @layer base {
@@ -21,10 +21,13 @@
   body,
   #root {
     height: 100%;
-    background-color: #09090b;
-    color: #f4f4f5;
     font-family: var(--font-sans);
-    letter-spacing: 0.006em;
+    letter-spacing: -0.005em;
+  }
+
+  .dark body,
+  .dark #root {
+    letter-spacing: 0.008em;
   }
 
   button,
@@ -35,10 +38,14 @@
   }
 }
 
-/* Subtle dark studio scrollbars */
+/* Crisp minimal scrollbars paired to Light / Obsidian Dark surfaces */
 * {
   scrollbar-width: thin;
-  scrollbar-color: #2c2c34 transparent;
+  scrollbar-color: #cbd5e1 transparent;
+}
+
+.dark * {
+  scrollbar-color: #263147 transparent;
 }
 
 *::-webkit-scrollbar {
@@ -51,12 +58,20 @@
 }
 
 *::-webkit-scrollbar-thumb {
-  background-color: #2c2c34;
+  background-color: #cbd5e1;
   border-radius: 9999px;
 }
 
 *::-webkit-scrollbar-thumb:hover {
-  background-color: #3f3f49;
+  background-color: #94a3b8;
+}
+
+.dark *::-webkit-scrollbar-thumb {
+  background-color: #263147;
+}
+
+.dark *::-webkit-scrollbar-thumb:hover {
+  background-color: #364460;
 }
 
 /* Live streaming caret */
@@ -75,14 +90,91 @@
   height: 14px;
   margin-left: 3px;
   vertical-align: -2px;
-  background-color: #a5b4fc;
+  background-color: #0284c7;
   border-radius: 1px;
   animation: caretBlink 0.9s infinite;
 }
 
+.dark .stream-caret {
+  background-color: #00c8ff;
+}
+
+/* Smooth scrolling inside chat columns and modals */
+.smooth-scroll {
+  scroll-behavior: smooth;
+}
+
+/* Subtle animations for messages, tab/view switches, and modals */
+@keyframes msgSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes panelFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes modalBackdropIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes modalPopIn {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.animate-msg-in {
+  animation: msgSlideIn 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-panel-in {
+  animation: panelFadeIn 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-backdrop-in {
+  animation: modalBackdropIn 180ms ease-out both;
+}
+
+.animate-modal-pop {
+  animation: modalPopIn 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .stream-caret {
+  .stream-caret,
+  .animate-msg-in,
+  .animate-panel-in,
+  .animate-backdrop-in,
+  .animate-modal-pop {
     animation: none;
+  }
+  .stream-caret {
     opacity: 0.9;
+  }
+  .smooth-scroll {
+    scroll-behavior: auto;
   }
 }
